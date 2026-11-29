@@ -12,7 +12,7 @@ namespace VNyan_FollowCam {
         internal const string CloseTriggerValue = "uk.lum.followcam";
         private const int MinWidth = 426;
         private const int MaxWidth = 1920;
-        private const int MinHeight = 424;
+        private const int MinHeight = 500;
         private static int DWidth = MinWidth;
         private static int DHeight = MinHeight;
         internal static GameObject objGUI = new GameObject("FollowCam_GUI", typeof(GUI));
@@ -32,12 +32,14 @@ namespace VNyan_FollowCam {
         internal string OffsetZ = "";
         internal string OffsetLerp = "";
         internal string OffsetMin = "";
+        internal string OffsetMax = "";
 
         internal string LookAtOffsetX = "";
         internal string LookAtOffsetY = "";
         internal string LookAtOffsetZ = "";
         internal string LookAtLerp = "";
         internal string LookAtMin = "";
+        internal string LookAtMax = "";
 
         internal static string strCalculationFPS = _Settings.GlobalSettings.CalculationFPS.ToString();
         internal static int intCalculationFPS = _Settings.GlobalSettings.CalculationFPS;
@@ -80,11 +82,13 @@ namespace VNyan_FollowCam {
             OffsetZ = CurrentWrangler.Settings.OffsetPosition.z.ToString();
             OffsetLerp = CurrentWrangler.Settings.MovementLerp.ToString();
             OffsetMin = CurrentWrangler.Settings.MinMovementThreshold.ToString();
+            OffsetMax = CurrentWrangler.Settings.MaxMovementChange.ToString();
             LookAtOffsetX = CurrentWrangler.Settings.LookAtOffsetPosition.x.ToString();
             LookAtOffsetY = CurrentWrangler.Settings.LookAtOffsetPosition.y.ToString();
             LookAtOffsetZ = CurrentWrangler.Settings.LookAtOffsetPosition.z.ToString();
             LookAtLerp = CurrentWrangler.Settings.RotationLerp.ToString();
             LookAtMin = CurrentWrangler.Settings.MinRotationThreshold.ToString();
+            LookAtMax = CurrentWrangler.Settings.MaxRotationChange.ToString();
             strCalculationFPS = _Settings.GlobalSettings.CalculationFPS.ToString();
             intCalculationFPS = _Settings.GlobalSettings.CalculationFPS;
         }
@@ -271,7 +275,18 @@ namespace VNyan_FollowCam {
                             FloatSlider(ref OffsetMin, ref CurrentWrangler.Settings.MinMovementThreshold, 0, 1);
                             //Settings.MinMovementThreshold = GUILayout.HorizontalSlider(Settings.MinMovementThreshold, 0, 1);
 
+                            GUILayout.BeginHorizontal();
+                            {
+                                GUILayout.Label($"Max Move Change: ");
+                                OffsetMax = FloatTextField(OffsetMax, out CurrentWrangler.Settings.MaxMovementChange);
+                                GUILayout.FlexibleSpace();
+                            }
+                            GUILayout.EndHorizontal();
+                            FloatSlider(ref OffsetMax, ref CurrentWrangler.Settings.MaxMovementChange, 0, 1);
+
+
                             Log("GUI: Camera status", 69);
+                            GUILayout.Label($"MChg: {CurrentWrangler.Persist_PrevMoveAmount.ToString()}");
                             GUILayout.Label($"FCam: {CurrentWrangler.CurrentCamera.position.ToString()}");
                             GUILayout.BeginHorizontal(); {
                                 GUILayout.Label($"VCam: {CurrentWrangler.CurrentCamera.position.ToString()}");
@@ -366,6 +381,16 @@ namespace VNyan_FollowCam {
                             FloatSlider(ref LookAtMin, ref CurrentWrangler.Settings.MinRotationThreshold, 0, 360);
                             //Settings.MinRotationThreshold = GUILayout.HorizontalSlider(Settings.MinRotationThreshold, 0, 360);
 
+                            GUILayout.BeginHorizontal();
+                            {
+                                GUILayout.Label($"Max rotation chg: ");
+                                LookAtMax = FloatTextField(LookAtMax, out CurrentWrangler.Settings.MaxRotationChange);
+                                GUILayout.FlexibleSpace();
+                            }
+                            GUILayout.EndHorizontal();
+                            FloatSlider(ref LookAtMax, ref CurrentWrangler.Settings.MaxRotationChange, 0, 360);
+
+                            GUILayout.Label(CurrentWrangler.Persist_PrevRotAmount.ToString());
                             GUILayout.Label(CurrentWrangler.CurrentCamera.rotation.eulerAngles.ToString());
                             GUILayout.BeginHorizontal(); {
 

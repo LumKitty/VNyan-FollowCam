@@ -67,6 +67,7 @@ namespace VNyan_FollowCam {
         public float MovementLerp;
         
         public float MinMovementThreshold;
+        public float MaxMovementChange;
 
         [JsonIgnore] public Vector3 LookAtOffsetPosition = new Vector3();
         public float LookAtOffset_X { get { return LookAtOffsetPosition.x; } set { LookAtOffsetPosition.x = value; } }
@@ -79,6 +80,7 @@ namespace VNyan_FollowCam {
 
         public float RotationLerp;
         public float MinRotationThreshold;
+        public float MaxRotationChange;
 
         public float MaxMovementDistance; // Obsolete, remove before final release
         public float MaxRotation; // Obsolete, remove before final release

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using Unity.Profiling;
 using UnityEngine;
 using static VNyan_FollowCam.Functions;
 
@@ -12,6 +13,9 @@ namespace VNyan_FollowCam {
         internal Quaternion Persist_PrevRot { get; set; }
         internal float Persist_MinMovementThreshold;
         internal float Persist_MinRotationThreshold;
+
+        internal Vector3 Persist_PrevMoveAmount { get; set; }
+        internal Vector2 Persist_PrevRotAmount { get; set; } // we don't care about roll
 
         public string SettingsFileName;
         public __Settings Settings;
@@ -41,6 +45,8 @@ namespace VNyan_FollowCam {
                 _Enabled = true;
                 Persist_PrevPos = CurrentCamera.position;
                 Persist_PrevRot = CurrentCamera.rotation;
+                Persist_PrevMoveAmount = new Vector3(0, 0, 0);
+                Persist_PrevRotAmount = new Vector2(0, 0);
                 Persist_MinMovementThreshold = Settings.MinMovementThreshold;
                 Persist_MinRotationThreshold = Settings.MinRotationThreshold;
             }
@@ -92,11 +98,25 @@ namespace VNyan_FollowCam {
                     Temp_Camera.transform.position = Persist_TrgPos;
                     // Handle movement lerp
                     if ((Persist_PrevPos - Temp_Camera.transform.position).magnitude > Persist_MinMovementThreshold) {
+                        float MaxMovementChangeThisFrame = Settings.MaxMovementChange * DeltaTime;
+                        Vector3 PrevMoveAmountThisFrame = Persist_PrevMoveAmount * DeltaTime;
+
                         if (DeltaTime > 0) {
                             CurrentCamera.position = Vector3.Lerp(Persist_PrevPos, Temp_Camera.transform.position, Settings.MovementLerp * DeltaTime);
                         } else {
                             CurrentCamera.position = Temp_Camera.transform.position;
                         }
+                        Vector3 TrgMoveAmount = CurrentCamera.position - Persist_PrevPos;
+                        Vector3 TrgMoveChange = (TrgMoveAmount - PrevMoveAmountThisFrame);
+                        
+
+                        if (TrgMoveChange.magnitude > MaxMovementChangeThisFrame) {
+                            TrgMoveChange = Vector3.ClampMagnitude(TrgMoveChange, MaxMovementChangeThisFrame);
+                            TrgMoveAmount = PrevMoveAmountThisFrame + TrgMoveChange;
+                            CurrentCamera.position = Persist_PrevPos + TrgMoveAmount;
+                        }
+                        Persist_PrevMoveAmount = (CurrentCamera.position - Persist_PrevPos) / DeltaTime;
+
                         Persist_PrevPos = CurrentCamera.position;
                         Persist_MinMovementThreshold = Settings.MinMovementThreshold / 10;
 
@@ -105,7 +125,7 @@ namespace VNyan_FollowCam {
                         Persist_MinMovementThreshold = Settings.MinMovementThreshold;
                     }
 
-
+                    
 
                     // Get target lookat angle
                     switch (Settings.RotationMode) {
@@ -129,11 +149,27 @@ namespace VNyan_FollowCam {
                     // Handle rotation slerp
                     (Persist_PrevRot * Quaternion.Inverse(Temp_Camera.transform.rotation)).ToAngleAxis(out TempFloat, out TempVector3);
                     if (TempFloat > Persist_MinRotationThreshold) {
+                        //float MaxRotationChangeThisFrame = Settings.MaxRotationChange * DeltaTime;
+                        //Vector2 PrevRotationAmountThisFrame = Persist_PrevRotAmount * DeltaTime;
+
                         if (DeltaTime > 0) {
                             CurrentCamera.transform.rotation = Quaternion.Slerp(Persist_PrevRot, Temp_Camera.transform.rotation, Settings.RotationLerp * DeltaTime);
                         } else {
                             CurrentCamera.transform.rotation = Temp_Camera.transform.rotation;
                         }
+
+                        /*
+                        Vector2 TrgRotAmount = CurrentCamera.transform.rotation.eulerAngles - Persist_PrevRot.eulerAngles;
+                        Vector2 TrgRotChange = (TrgRotAmount - PrevRotationAmountThisFrame);
+
+                        if (TrgRotChange.magnitude > MaxRotationChangeThisFrame) {
+                            TrgRotChange = Vector2.ClampMagnitude(TrgRotChange, MaxRotationChangeThisFrame);
+                            TrgRotAmount = PrevRotationAmountThisFrame + TrgRotChange;
+                            CurrentCamera.transform.rotation = Quaternion.LookRotation( (Persist_PrevRot.eulerAngles + new Vector3(TrgRotAmount.x, TrgRotAmount.y)), Vector3.up);
+                        }
+                        Persist_PrevRotAmount = (CurrentCamera.transform.rotation.eulerAngles - Persist_PrevRot.eulerAngles) / DeltaTime;
+                        */
+
                         Persist_PrevRot = CurrentCamera.rotation;
                         Persist_MinRotationThreshold = Settings.MinRotationThreshold / 10;
                     } else {
