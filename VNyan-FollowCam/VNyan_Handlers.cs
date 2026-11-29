@@ -23,7 +23,7 @@ namespace VNyan_FollowCam {
 
         public void InitializePlugin() {
             SettingsFile.LoadGlobal();
-            GUI.SetActive(false);
+            FullGUI.SetActive(false);
             FollowCam.objCameras.Add(new MainCamera(_Settings.GlobalSettings.MainCameraSettingsFile));
             SettingsFile.CreateCamerasFromGlobal();
             //GUI.CurrentWrangler = FollowCam.objCameras[0].Wrangler;
@@ -38,7 +38,7 @@ namespace VNyan_FollowCam {
 
         public void triggerCalled(string name, int int1, int int2, int int3, string text1, string text2, string text3) {
             try {
-                if (name == GUI.CloseTriggerName && text1 != GUI.CloseTriggerValue) { GUI.SetActive(false); }
+                if (name == FullGUI.CloseTriggerName && text1 != FullGUI.CloseTriggerValue) { FullGUI.SetActive(false); }
                 if (name.Length > 16) {
                     name = name.ToLower();
                     if (name.Substring(0, 15) == "_lum_followcam_") {
@@ -72,7 +72,7 @@ namespace VNyan_FollowCam {
         }
 
         public void pluginButtonClicked() {
-            GUI.ToggleActive();
+            FullGUI.ToggleActive();
         }
     }
 }

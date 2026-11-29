@@ -80,7 +80,7 @@ namespace VNyan_FollowCam {
 
         public float RotationLerp;
         public float MinRotationThreshold;
-        public float MaxRotationChange;
+        public float MinDistanceFromBone;
 
         public float MaxMovementDistance; // Obsolete, remove before final release
         public float MaxRotation; // Obsolete, remove before final release
@@ -99,13 +99,13 @@ namespace VNyan_FollowCam {
                     Log($"Loading {FileName}");
                     __Settings? TempSettings = JsonConvert.DeserializeObject<__Settings>(File.ReadAllText(FileName));
                     if (TempSettings != null) {
-                        bool GUIStatus = GUI.IsActive;
-                        if (GUIStatus) { GUI.SetActive(false); }
+                        bool GUIStatus = FullGUI.IsActive;
+                        if (GUIStatus) { FullGUI.SetActive(false); }
                         if (TempSettings.MovementLerp == 0) { TempSettings.MovementLerp = TempSettings.MaxMovementDistance * 60; } // Obsolete, remove before final release
                         if (TempSettings.RotationLerp == 0) { TempSettings.RotationLerp = TempSettings.MaxRotation * 60; } // Obsolete, remove before final release
                         CurrentWrangler.Settings = TempSettings;
                         if (UpdateLastProfile) { CurrentWrangler.SettingsFileName = FileName; }
-                        GUI.SetActive(GUIStatus);
+                        FullGUI.SetActive(GUIStatus);
                         return true;
                     } else {
                         Log($"Invalid settings file: {FileName}");

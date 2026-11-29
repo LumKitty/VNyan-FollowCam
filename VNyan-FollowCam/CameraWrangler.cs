@@ -58,6 +58,16 @@ namespace VNyan_FollowCam {
             }
         }
 
+        private void HandleMovementRateOfChange(Vector3 PrevMoveAmountThisFrame, float MaxMovementChangeThisFrame) {
+            Vector3 TrgMoveAmount = CurrentCamera.position - Persist_PrevPos;
+            Vector3 TrgMoveChange = (TrgMoveAmount - PrevMoveAmountThisFrame);
+            if (TrgMoveChange.magnitude > MaxMovementChangeThisFrame) {
+                TrgMoveChange = Vector3.ClampMagnitude(TrgMoveChange, MaxMovementChangeThisFrame);
+                TrgMoveAmount = PrevMoveAmountThisFrame + TrgMoveChange;
+                CurrentCamera.position = Persist_PrevPos + TrgMoveAmount;
+            }
+        }
+
         public void DoUpdate(float DeltaTime) {
             try {
                 if (_Enabled) {
@@ -106,15 +116,25 @@ namespace VNyan_FollowCam {
                         } else {
                             CurrentCamera.position = Temp_Camera.transform.position;
                         }
-                        Vector3 TrgMoveAmount = CurrentCamera.position - Persist_PrevPos;
-                        Vector3 TrgMoveChange = (TrgMoveAmount - PrevMoveAmountThisFrame);
-                        
 
-                        if (TrgMoveChange.magnitude > MaxMovementChangeThisFrame) {
-                            TrgMoveChange = Vector3.ClampMagnitude(TrgMoveChange, MaxMovementChangeThisFrame);
-                            TrgMoveAmount = PrevMoveAmountThisFrame + TrgMoveChange;
-                            CurrentCamera.position = Persist_PrevPos + TrgMoveAmount;
+                        // Push camera away from bone
+                        Vector2 DistanceAwayFromBone = new Vector2(CurrentCamera.position.x, CurrentCamera.position.z) - new Vector2(BonePos.x, BonePos.z);
+                        if (DistanceAwayFromBone.magnitude < Settings.MinDistanceFromBone) {
+                            DistanceAwayFromBone = DistanceAwayFromBone.normalized * Settings.MinDistanceFromBone;
+                            Vector3 PushedCamPos;
+                            PushedCamPos.x = BonePos.x + DistanceAwayFromBone.x;
+                            PushedCamPos.y = CurrentCamera.position.y;
+                            PushedCamPos.z = BonePos.z + DistanceAwayFromBone.y;
+
+                            CurrentCamera.position = PushedCamPos;
+                            //HandleMovementRateOfChange(PrevMoveAmountThisFrame, MaxMovementChangeThisFrame);
                         }
+                        // end push camera away
+
+                        // Handle rate of change of movement
+                        HandleMovementRateOfChange(PrevMoveAmountThisFrame, MaxMovementChangeThisFrame);
+                        // end of rate of change handler
+
                         Persist_PrevMoveAmount = (CurrentCamera.position - Persist_PrevPos) / DeltaTime;
 
                         Persist_PrevPos = CurrentCamera.position;
@@ -125,7 +145,7 @@ namespace VNyan_FollowCam {
                         Persist_MinMovementThreshold = Settings.MinMovementThreshold;
                     }
 
-                    
+                    Temp_Camera.transform.position = CurrentCamera.position;
 
                     // Get target lookat angle
                     switch (Settings.RotationMode) {
@@ -149,26 +169,12 @@ namespace VNyan_FollowCam {
                     // Handle rotation slerp
                     (Persist_PrevRot * Quaternion.Inverse(Temp_Camera.transform.rotation)).ToAngleAxis(out TempFloat, out TempVector3);
                     if (TempFloat > Persist_MinRotationThreshold) {
-                        //float MaxRotationChangeThisFrame = Settings.MaxRotationChange * DeltaTime;
-                        //Vector2 PrevRotationAmountThisFrame = Persist_PrevRotAmount * DeltaTime;
 
                         if (DeltaTime > 0) {
                             CurrentCamera.transform.rotation = Quaternion.Slerp(Persist_PrevRot, Temp_Camera.transform.rotation, Settings.RotationLerp * DeltaTime);
                         } else {
                             CurrentCamera.transform.rotation = Temp_Camera.transform.rotation;
                         }
-
-                        /*
-                        Vector2 TrgRotAmount = CurrentCamera.transform.rotation.eulerAngles - Persist_PrevRot.eulerAngles;
-                        Vector2 TrgRotChange = (TrgRotAmount - PrevRotationAmountThisFrame);
-
-                        if (TrgRotChange.magnitude > MaxRotationChangeThisFrame) {
-                            TrgRotChange = Vector2.ClampMagnitude(TrgRotChange, MaxRotationChangeThisFrame);
-                            TrgRotAmount = PrevRotationAmountThisFrame + TrgRotChange;
-                            CurrentCamera.transform.rotation = Quaternion.LookRotation( (Persist_PrevRot.eulerAngles + new Vector3(TrgRotAmount.x, TrgRotAmount.y)), Vector3.up);
-                        }
-                        Persist_PrevRotAmount = (CurrentCamera.transform.rotation.eulerAngles - Persist_PrevRot.eulerAngles) / DeltaTime;
-                        */
 
                         Persist_PrevRot = CurrentCamera.rotation;
                         Persist_MinRotationThreshold = Settings.MinRotationThreshold / 10;

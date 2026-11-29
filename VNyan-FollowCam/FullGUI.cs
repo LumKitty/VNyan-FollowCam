@@ -7,7 +7,7 @@ using static VNyan_FollowCam.Functions;
 using static VNyan_FollowCam.VNyan_Handlers;
 
 namespace VNyan_FollowCam {
-    internal class GUI : MonoBehaviour {
+    internal class FullGUI : MonoBehaviour {
         internal const string CloseTriggerName = "____bottom_right_gui";
         internal const string CloseTriggerValue = "uk.lum.followcam";
         private const int MinWidth = 426;
@@ -15,7 +15,7 @@ namespace VNyan_FollowCam {
         private const int MinHeight = 500;
         private static int DWidth = MinWidth;
         private static int DHeight = MinHeight;
-        internal static GameObject objGUI = new GameObject("FollowCam_GUI", typeof(GUI));
+        internal static GameObject objGUI = new GameObject("FollowCam_GUI", typeof(FullGUI));
 
         //internal static CameraWrangler CurrentWrangler = new CameraWrangler(Camera.main.transform, _Settings.GlobalSettings.MainCameraSettingsFile, "Dummy - seeing this is bad!");
         internal static CameraWrangler CurrentWrangler => FollowCam.objCameras[CurrentCamera].Wrangler;
@@ -26,6 +26,7 @@ namespace VNyan_FollowCam {
         internal static void ToggleActive() { objGUI.SetActive(!objGUI.activeSelf); }
 
         internal static int BoneSelector = 0;
+        internal static bool NewCameraCreator = false;
 
         internal string OffsetX = "";
         internal string OffsetY = "";
@@ -39,12 +40,16 @@ namespace VNyan_FollowCam {
         internal string LookAtOffsetZ = "";
         internal string LookAtLerp = "";
         internal string LookAtMin = "";
-        internal string LookAtMax = "";
+        internal string BoneMinDist = "";
 
         internal static string strCalculationFPS = _Settings.GlobalSettings.CalculationFPS.ToString();
         internal static int intCalculationFPS = _Settings.GlobalSettings.CalculationFPS;
         internal static int CurrentCamera = 0;
+        
         internal string NewCameraName = "";
+        internal int NewCameraWidth = 0;
+        internal int NewCameraHeight = 0;
+        internal int NewCameraFocalLength = 0;
 
         private static GUIStyle ActivateButtonStyle = new GUIStyle();
         private static GUIStyle DeactivateButtonStyle = new GUIStyle();
@@ -88,7 +93,7 @@ namespace VNyan_FollowCam {
             LookAtOffsetZ = CurrentWrangler.Settings.LookAtOffsetPosition.z.ToString();
             LookAtLerp = CurrentWrangler.Settings.RotationLerp.ToString();
             LookAtMin = CurrentWrangler.Settings.MinRotationThreshold.ToString();
-            LookAtMax = CurrentWrangler.Settings.MaxRotationChange.ToString();
+            BoneMinDist = CurrentWrangler.Settings.MinDistanceFromBone.ToString();
             strCalculationFPS = _Settings.GlobalSettings.CalculationFPS.ToString();
             intCalculationFPS = _Settings.GlobalSettings.CalculationFPS;
         }
@@ -98,6 +103,20 @@ namespace VNyan_FollowCam {
             int.TryParse(Result, out RealValue);
             return Result;
         }
+
+        static void IntTextField2(ref int RealValue, GUILayoutOption LayoutOption, int Min = 1, int Max = int.MaxValue) {
+            string Result = GUILayout.TextField(RealValue.ToString(), 12, LayoutOption);
+            if (int.TryParse(Result, out RealValue)) {
+                if (RealValue < Min) {
+                    RealValue = Min;
+                } else if (RealValue > Max) {
+                    RealValue = Max;
+                }
+            } else {
+                RealValue = Min;
+            }
+        }
+
 
         static string FloatTextField(string Input, out float RealValue) {
             string Result = GUILayout.TextField(Input, 12, GUILayout.Width(90));
@@ -116,6 +135,8 @@ namespace VNyan_FollowCam {
             try { 
                 GUILayout.BeginArea(new Rect(Screen.width - DWidth, Screen.height - DHeight, DWidth, DHeight));
                 GUILayout.FlexibleSpace(); // Force bottom alignment
+
+
                 if (BoneSelector == 0) {
 
                     GameObject AvatarObject = (GameObject)VNyanInterface.VNyanInterface.VNyanAvatar.getAvatarObject();
@@ -124,14 +145,14 @@ namespace VNyan_FollowCam {
                     //Transform LookAtBoneTransform = AvatarAnimator.GetBoneTransform((HumanBodyBones)Settings.LookAtBone);
 
                     GUILayout.BeginHorizontal();
-                    GUILayout.Label($"{CurrentCamera}/{FollowCam.objCameras.Count-1}: {CurrentWrangler.Name}");
-                    if (GUILayout.Button("<") && (CurrentCamera >0)) { CurrentCamera--; ReloadTempStrings(); }
-                    if (GUILayout.Button(">") && (CurrentCamera < FollowCam.objCameras.Count-1)) { CurrentCamera++; ReloadTempStrings(); }
+                    if (GUILayout.Button("<") && (CurrentCamera > 0)) { CurrentCamera--; ReloadTempStrings(); }
+                    if (GUILayout.Button(">") && (CurrentCamera < FollowCam.objCameras.Count - 1)) { CurrentCamera++; ReloadTempStrings(); }
+                    GUILayout.Label($"{CurrentCamera}/{FollowCam.objCameras.Count - 1}: {CurrentWrangler.Name}");
                     GUILayout.FlexibleSpace();
-                    NewCameraName = GUILayout.TextField(NewCameraName, GUILayout.MinWidth(50));
-                    if (GUILayout.Button("+")) { 
-                        int result = FollowCam.CreateSpoutCamera(NewCameraName, CurrentWrangler.SettingsFileName); 
-                        if (result >0) { CurrentCamera = result; }
+                    //NewCameraName = GUILayout.TextField(NewCameraName, GUILayout.MinWidth(50));
+                    if (GUILayout.Button("+")) {
+                        int result = FollowCam.CreateSpoutCamera(NewCameraName, CurrentWrangler.SettingsFileName);
+                        if (result > 0) { CurrentCamera = result; }
                     }
                     if (GUILayout.Button(" X ")) { SetActive(false); }
                     GUILayout.EndHorizontal();
@@ -152,18 +173,18 @@ namespace VNyan_FollowCam {
                     GUILayout.BeginHorizontal();
                     ActivateButtonStyle = new GUIStyle("button");
                     DeactivateButtonStyle = new GUIStyle("button");
-                    if (CurrentWrangler.Enabled) { 
-                        ActivateButtonStyle.normal.textColor  = new Color(1, 0.5f, 0.5f);
-                        ActivateButtonStyle.hover.textColor   = ActivateButtonStyle.normal.textColor;
-                        ActivateButtonStyle.active.textColor  = ActivateButtonStyle.normal.textColor;
+                    if (CurrentWrangler.Enabled) {
+                        ActivateButtonStyle.normal.textColor = new Color(1, 0.5f, 0.5f);
+                        ActivateButtonStyle.hover.textColor = ActivateButtonStyle.normal.textColor;
+                        ActivateButtonStyle.active.textColor = ActivateButtonStyle.normal.textColor;
                         ActivateButtonStyle.focused.textColor = ActivateButtonStyle.normal.textColor;
-                    } else { 
-                        DeactivateButtonStyle.normal.textColor  = new Color(1, 0.5f, 0.5f);
-                        DeactivateButtonStyle.hover.textColor   = DeactivateButtonStyle.normal.textColor;
-                        DeactivateButtonStyle.active.textColor  = DeactivateButtonStyle.normal.textColor;
+                    } else {
+                        DeactivateButtonStyle.normal.textColor = new Color(1, 0.5f, 0.5f);
+                        DeactivateButtonStyle.hover.textColor = DeactivateButtonStyle.normal.textColor;
+                        DeactivateButtonStyle.active.textColor = DeactivateButtonStyle.normal.textColor;
                         DeactivateButtonStyle.focused.textColor = DeactivateButtonStyle.normal.textColor;
                     }
-                    if (GUILayout.Button("Enable",   ActivateButtonStyle))  { objCurrentCamera.Enable(); }
+                    if (GUILayout.Button("Enable", ActivateButtonStyle)) { objCurrentCamera.Enable(); }
                     if (GUILayout.Button("Disable", DeactivateButtonStyle)) { objCurrentCamera.Disable(); }
                     GUILayout.Label("CamFPS");
                     strCalculationFPS = IntTextField(strCalculationFPS, out intCalculationFPS, GUILayout.Width(34));
@@ -175,7 +196,7 @@ namespace VNyan_FollowCam {
                             intCalculationFPS = 1;
                             strCalculationFPS = intCalculationFPS.ToString();
                         }
-                        if (intCalculationFPS != _Settings.GlobalSettings.CalculationFPS) { 
+                        if (intCalculationFPS != _Settings.GlobalSettings.CalculationFPS) {
                             _Settings.GlobalSettings.CalculationFPS = intCalculationFPS;
                             FollowCam.NewFPS();
                         }
@@ -212,17 +233,21 @@ namespace VNyan_FollowCam {
 
                     GUILayout.EndHorizontal();
 
-                    GUILayout.BeginHorizontal(); {
-                        GUILayout.BeginVertical(); {
+                    GUILayout.BeginHorizontal();
+                    {
+                        GUILayout.BeginVertical();
+                        {
                             Log("GUI: Camera Offset", 69);
-                            GUILayout.BeginHorizontal(); {
+                            GUILayout.BeginHorizontal();
+                            {
                                 GUILayout.Label("Camera Offset");
                                 if (GUILayout.Button(CurrentWrangler.Settings.BaseBone.ToString())) { BoneSelector = 1; }
                                 GUILayout.FlexibleSpace();
                             }
                             GUILayout.EndHorizontal();
 
-                            GUILayout.BeginHorizontal(); {
+                            GUILayout.BeginHorizontal();
+                            {
                                 GUILayout.Label($"X: ");
                                 OffsetX = FloatTextField(OffsetX, out CurrentWrangler.Settings.OffsetPosition.x);
                                 CurrentWrangler.Settings.StaticX = GUILayout.Toggle(CurrentWrangler.Settings.StaticX, "Static");
@@ -231,7 +256,8 @@ namespace VNyan_FollowCam {
                             GUILayout.EndHorizontal();
                             FloatSlider(ref OffsetX, ref CurrentWrangler.Settings.OffsetPosition.x, -10, 10);
                             //Settings.OffsetPosition.x = GUILayout.HorizontalSlider(Settings.OffsetPosition.x, -10, 10);
-                            GUILayout.BeginHorizontal(); {
+                            GUILayout.BeginHorizontal();
+                            {
                                 GUILayout.Label($"Y: ");
                                 OffsetY = FloatTextField(OffsetY, out CurrentWrangler.Settings.OffsetPosition.y);
                                 CurrentWrangler.Settings.StaticY = GUILayout.Toggle(CurrentWrangler.Settings.StaticY, "Static");
@@ -246,32 +272,38 @@ namespace VNyan_FollowCam {
                                 OffsetZ = FloatTextField(OffsetZ, out CurrentWrangler.Settings.OffsetPosition.z);
                                 CurrentWrangler.Settings.StaticZ = GUILayout.Toggle(CurrentWrangler.Settings.StaticZ, "Static");
                                 GUILayout.FlexibleSpace();
-                            } GUILayout.EndHorizontal();
+                            }
+                            GUILayout.EndHorizontal();
                             FloatSlider(ref OffsetZ, ref CurrentWrangler.Settings.OffsetPosition.z, -10, 10);
                             //Settings.OffsetPosition.z = GUILayout.HorizontalSlider(Settings.OffsetPosition.z, -10, 10);
 
-                            GUILayout.BeginHorizontal(); {
-                                if (GUILayout.Toggle((CurrentWrangler.Settings.OffsetMode == CameraPosMode.Off),      "Off"))      { CurrentWrangler.Settings.OffsetMode = CameraPosMode.Off; }
+                            GUILayout.BeginHorizontal();
+                            {
+                                if (GUILayout.Toggle((CurrentWrangler.Settings.OffsetMode == CameraPosMode.Off), "Off")) { CurrentWrangler.Settings.OffsetMode = CameraPosMode.Off; }
                                 if (GUILayout.Toggle((CurrentWrangler.Settings.OffsetMode == CameraPosMode.Absolute), "Absolute")) { CurrentWrangler.Settings.OffsetMode = CameraPosMode.Absolute; }
                                 if (GUILayout.Toggle((CurrentWrangler.Settings.OffsetMode == CameraPosMode.Relative), "Relative")) { CurrentWrangler.Settings.OffsetMode = CameraPosMode.Relative; }
                             }
                             GUILayout.EndHorizontal();
 
                             Log("GUI: Camera Thresholds", 69);
-                            GUILayout.BeginHorizontal(); {
+                            GUILayout.BeginHorizontal();
+                            {
                                 GUILayout.Label($"Movement Lerp: ");
                                 OffsetLerp = FloatTextField(OffsetLerp, out CurrentWrangler.Settings.MovementLerp);
                                 GUILayout.FlexibleSpace();
-                            } GUILayout.EndHorizontal();
+                            }
+                            GUILayout.EndHorizontal();
 
                             FloatSlider(ref OffsetLerp, ref CurrentWrangler.Settings.MovementLerp, 0, 3f);
                             //Settings.MaxMovementDistance = GUILayout.HorizontalSlider(Settings.MaxMovementDistance, 0, 0.01f);
 
-                            GUILayout.BeginHorizontal(); {
+                            GUILayout.BeginHorizontal();
+                            {
                                 GUILayout.Label($"Min Move Thresh: ");
                                 OffsetMin = FloatTextField(OffsetMin, out CurrentWrangler.Settings.MinMovementThreshold);
                                 GUILayout.FlexibleSpace();
-                            } GUILayout.EndHorizontal();
+                            }
+                            GUILayout.EndHorizontal();
                             FloatSlider(ref OffsetMin, ref CurrentWrangler.Settings.MinMovementThreshold, 0, 1);
                             //Settings.MinMovementThreshold = GUILayout.HorizontalSlider(Settings.MinMovementThreshold, 0, 1);
 
@@ -288,13 +320,14 @@ namespace VNyan_FollowCam {
                             Log("GUI: Camera status", 69);
                             GUILayout.Label($"MChg: {CurrentWrangler.Persist_PrevMoveAmount.ToString()}");
                             GUILayout.Label($"FCam: {CurrentWrangler.CurrentCamera.position.ToString()}");
-                            GUILayout.BeginHorizontal(); {
+                            GUILayout.BeginHorizontal();
+                            {
                                 GUILayout.Label($"VCam: {CurrentWrangler.CurrentCamera.position.ToString()}");
                                 if (!CurrentWrangler.Enabled) {
                                     if (GUILayout.Button("Copy")) {
                                         Transform CopyBaseBoneTransform = AvatarAnimator.GetBoneTransform((HumanBodyBones)CurrentWrangler.Settings.BaseBone);
                                         if (CurrentWrangler.Settings.StaticX) {
-                                            CurrentWrangler.Settings.Offset_X = CurrentWrangler.CurrentCamera.position.x; 
+                                            CurrentWrangler.Settings.Offset_X = CurrentWrangler.CurrentCamera.position.x;
                                         } else {
                                             CurrentWrangler.Settings.Offset_X = CurrentWrangler.CurrentCamera.position.x - CopyBaseBoneTransform.position.x;
                                         }
@@ -312,13 +345,16 @@ namespace VNyan_FollowCam {
                                     }
                                 }
                                 GUILayout.FlexibleSpace();
-                            } GUILayout.EndHorizontal();
+                            }
+                            GUILayout.EndHorizontal();
                             GUILayout.Label($"Trg: {CurrentWrangler.CurrentCamera.position.ToString()}");
                             GUILayout.Label($"Bone: {BaseBoneTransform.position.ToString()}");
                         }
                         GUILayout.EndVertical();
-                        GUILayout.BeginVertical(); {
-                            GUILayout.BeginHorizontal(); {
+                        GUILayout.BeginVertical();
+                        {
+                            GUILayout.BeginHorizontal();
+                            {
                                 GUILayout.Label("Look at bone");
                                 if (GUILayout.Button(CurrentWrangler.Settings.LookAtBone.ToString())) { BoneSelector = 2; }
                                 GUILayout.FlexibleSpace();
@@ -356,7 +392,7 @@ namespace VNyan_FollowCam {
                             //Settings.LookAtOffsetPosition.z = GUILayout.HorizontalSlider(Settings.LookAtOffsetPosition.z, -10, 10);
                             GUILayout.BeginHorizontal();
                             {
-                                if (GUILayout.Toggle((CurrentWrangler.Settings.RotationMode == CameraPosMode.Off),      "Off"))      { CurrentWrangler.Settings.RotationMode = CameraPosMode.Off; }
+                                if (GUILayout.Toggle((CurrentWrangler.Settings.RotationMode == CameraPosMode.Off), "Off")) { CurrentWrangler.Settings.RotationMode = CameraPosMode.Off; }
                                 if (GUILayout.Toggle((CurrentWrangler.Settings.RotationMode == CameraPosMode.Absolute), "Absolute")) { CurrentWrangler.Settings.RotationMode = CameraPosMode.Absolute; }
                                 if (GUILayout.Toggle((CurrentWrangler.Settings.RotationMode == CameraPosMode.Relative), "Relative")) { CurrentWrangler.Settings.RotationMode = CameraPosMode.Relative; }
                             }
@@ -383,16 +419,17 @@ namespace VNyan_FollowCam {
 
                             GUILayout.BeginHorizontal();
                             {
-                                GUILayout.Label($"Max rotation chg: ");
-                                LookAtMax = FloatTextField(LookAtMax, out CurrentWrangler.Settings.MaxRotationChange);
+                                GUILayout.Label($"Min Bone Dist: ");
+                                BoneMinDist = FloatTextField(BoneMinDist, out CurrentWrangler.Settings.MinDistanceFromBone);
                                 GUILayout.FlexibleSpace();
                             }
                             GUILayout.EndHorizontal();
-                            FloatSlider(ref LookAtMax, ref CurrentWrangler.Settings.MaxRotationChange, 0, 360);
+                            FloatSlider(ref BoneMinDist, ref CurrentWrangler.Settings.MinDistanceFromBone, 0, 10);
 
                             GUILayout.Label(CurrentWrangler.Persist_PrevRotAmount.ToString());
                             GUILayout.Label(CurrentWrangler.CurrentCamera.rotation.eulerAngles.ToString());
-                            GUILayout.BeginHorizontal(); {
+                            GUILayout.BeginHorizontal();
+                            {
 
                                 GUILayout.Label(CurrentWrangler.CurrentCamera.rotation.eulerAngles.ToString());
                                 if (!CurrentWrangler.Enabled) {
@@ -418,10 +455,11 @@ namespace VNyan_FollowCam {
                                     }
                                     GUILayout.FlexibleSpace();
                                 }
-                            } GUILayout.EndHorizontal();
+                            }
+                            GUILayout.EndHorizontal();
                             GUILayout.Label("");
                             GUILayout.Label(CurrentWrangler.Persist_LookAtTrgPos.ToString());
-                            
+
                         }
                         GUILayout.EndVertical();
                     }
