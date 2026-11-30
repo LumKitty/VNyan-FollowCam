@@ -12,7 +12,7 @@ namespace VNyan_FollowCam {
         internal const string CloseTriggerValue = "uk.lum.followcam";
         private const int MinWidth = 426;
         private const int MaxWidth = 1920;
-        private const int MinHeight = 500;
+        private const int MinHeight = 512;
         private static int DWidth = MinWidth;
         private static int DHeight = MinHeight;
         internal static GameObject objGUI = new GameObject("FollowCam_GUI", typeof(FullGUI));
@@ -49,7 +49,8 @@ namespace VNyan_FollowCam {
         internal string NewCameraName = "";
         internal int NewCameraWidth = 0;
         internal int NewCameraHeight = 0;
-        internal int NewCameraFocalLength = 0;
+        internal float NewCameraFocalLength = 0;
+        internal string strNewCameraFocalLength = "";
 
         private static GUIStyle ActivateButtonStyle = new GUIStyle();
         private static GUIStyle DeactivateButtonStyle = new GUIStyle();
@@ -113,15 +114,35 @@ namespace VNyan_FollowCam {
                     RealValue = Max;
                 }
             } else {
-                RealValue = Min;
+                if (Min < 0) {
+                    RealValue = 0;
+                } else {
+                    RealValue = Min;
+                }
             }
         }
-
 
         static string FloatTextField(string Input, out float RealValue) {
             string Result = GUILayout.TextField(Input, 12, GUILayout.Width(90));
             float.TryParse(Result, out RealValue);
             return Result;
+        }
+
+        static void FloatTextField2(ref float RealValue, float Min = float.MinValue, float Max = float.MaxValue) {
+            string Result = GUILayout.TextField(RealValue.ToString(), 12, GUILayout.Width(90));
+            if (float.TryParse(Result, out RealValue)) {
+                if (RealValue < Min) {
+                    RealValue = Min;
+                } else if (RealValue > Max) {
+                    RealValue = Max;
+                }
+            } else {
+                if (Min < 0) {
+                    RealValue = 0;
+                } else {
+                    RealValue = Min;
+                }
+            }
         }
         static void FloatSlider(ref string Input, ref float RealValue, float Min, float Max) {
             float TempFloat = GUILayout.HorizontalSlider(RealValue, Min, Max);
@@ -135,7 +156,44 @@ namespace VNyan_FollowCam {
             try { 
                 GUILayout.BeginArea(new Rect(Screen.width - DWidth, Screen.height - DHeight, DWidth, DHeight));
                 GUILayout.FlexibleSpace(); // Force bottom alignment
+                if (NewCameraCreator) {
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label("Name: ");
+                    NewCameraName = GUILayout.TextField(NewCameraName,GUILayout.Width(300));
+                    GUILayout.FlexibleSpace();
+                    GUILayout.EndHorizontal();
 
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label("Width: ");
+                    IntTextField2(ref NewCameraWidth, GUILayout.Width(34), 1, 99999);
+                    GUILayout.Label("Height: ");
+                    IntTextField2(ref NewCameraHeight, GUILayout.Width(34), 1, 99999);
+                    GUILayout.FlexibleSpace();
+                    GUILayout.EndHorizontal();
+
+                    GUILayout.BeginHorizontal();
+                    {
+                        GUILayout.Label($"Focal Length: ");
+                        strNewCameraFocalLength = FloatTextField(strNewCameraFocalLength, out NewCameraFocalLength);
+                        GUILayout.FlexibleSpace();
+                    }
+                    GUILayout.EndHorizontal();
+                    FloatSlider(ref strNewCameraFocalLength, ref NewCameraFocalLength, 0, 100);
+                    
+                    GUILayout.BeginHorizontal();
+                    if (GUILayout.Button("OK")) {
+                        int result = FollowCam.CreateSpoutCamera(NewCameraName, CurrentWrangler.SettingsFileName, NewCameraWidth, NewCameraHeight, NewCameraFocalLength);
+                        if (result > 0) { CurrentCamera = result; }
+                        NewCameraCreator = false;
+                    }
+                    if (GUILayout.Button("Cancel")) {
+                        NewCameraCreator = false;
+                    }
+                    GUILayout.EndHorizontal();
+                    GUILayout.FlexibleSpace();
+                    GUILayout.EndArea();
+                    return;
+                }
 
                 if (BoneSelector == 0) {
 
@@ -145,28 +203,40 @@ namespace VNyan_FollowCam {
                     //Transform LookAtBoneTransform = AvatarAnimator.GetBoneTransform((HumanBodyBones)Settings.LookAtBone);
 
                     GUILayout.BeginHorizontal();
+                    if (GUILayout.Button("+")) {
+                        NewCameraFocalLength = objCurrentCamera.FocalLength;
+                        strNewCameraFocalLength = NewCameraFocalLength.ToString();
+                        NewCameraWidth = objCurrentCamera.Width;
+                        NewCameraHeight = objCurrentCamera.Height;
+                        NewCameraCreator = true;
+                    }
                     if (GUILayout.Button("<") && (CurrentCamera > 0)) { CurrentCamera--; ReloadTempStrings(); }
                     if (GUILayout.Button(">") && (CurrentCamera < FollowCam.objCameras.Count - 1)) { CurrentCamera++; ReloadTempStrings(); }
                     GUILayout.Label($"{CurrentCamera}/{FollowCam.objCameras.Count - 1}: {CurrentWrangler.Name}");
-                    GUILayout.FlexibleSpace();
-                    //NewCameraName = GUILayout.TextField(NewCameraName, GUILayout.MinWidth(50));
-                    if (GUILayout.Button("+")) {
-                        int result = FollowCam.CreateSpoutCamera(NewCameraName, CurrentWrangler.SettingsFileName);
-                        if (result > 0) { CurrentCamera = result; }
+                    if (CurrentCamera > 0) {
+                        if (GUILayout.Button("-")) {
+                            objCurrentCamera.Disable();
+                            FollowCam.objCameras.RemoveAt(CurrentCamera);
+                            CurrentCamera--;
+                        }
                     }
+                        GUILayout.FlexibleSpace();
+                    //NewCameraName = GUILayout.TextField(NewCameraName, GUILayout.MinWidth(50));
+                    
                     if (GUILayout.Button(" X ")) { SetActive(false); }
                     GUILayout.EndHorizontal();
 
                     Log("GUI: TitleBar", 69);
+
                     GUILayout.BeginHorizontal();
+                    GUILayout.Label($"Size: {objCurrentCamera.Width}x{objCurrentCamera.Height} - FocalLength: {objCurrentCamera.FocalLength}");
+                    GUILayout.FlexibleSpace();
                     if (String.IsNullOrEmpty(CurrentWrangler.SettingsFileName)) {
                         GUILayout.Label("FollowCam config");
                     } else {
                         GUILayout.Label(System.IO.Path.GetFileName(CurrentWrangler.SettingsFileName));
                     }
-                    GUILayout.FlexibleSpace();
-                    DWidth = (int)GUILayout.HorizontalSlider((float)DWidth, MinWidth, MaxWidth, GUILayout.MaxWidth(200));
-                    if (GUILayout.Button(" X ")) { SetActive(false); }
+                    
                     GUILayout.EndHorizontal();
 
                     Log("GUI: Activate/Deactivate", 69);
@@ -462,7 +532,13 @@ namespace VNyan_FollowCam {
 
                         }
                         GUILayout.EndVertical();
+                        
                     }
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    DWidth = (int)GUILayout.HorizontalSlider((float)DWidth, MinWidth, MaxWidth, GUILayout.MaxWidth(200));
+                    GUILayout.FlexibleSpace();
+                    GUILayout.Label($"FollowCam v{VNyan_Handlers.strVersion}        ");
                     GUILayout.EndHorizontal();
 
                 } else {
@@ -485,9 +561,10 @@ namespace VNyan_FollowCam {
                             BoneSelector = 0;
                         }
                     }
+                    GUILayout.FlexibleSpace();
                 }
 
-                    GUILayout.EndArea();
+                GUILayout.EndArea();
             } catch (Exception ex) {
                 Log(ex.ToString());
             }

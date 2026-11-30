@@ -40,7 +40,7 @@ namespace VNyan_FollowCam {
             return null;
         }
         
-        public static int CreateSpoutCamera(string CameraName, string SettingsFileName) {
+        public static int CreateSpoutCamera(string CameraName, string SettingsFileName, int Width = -1, int Height = -1, float FocalLength = -1) {
             foreach (BasicCamera ExistingCamera in objCameras) {
                 if (ExistingCamera.Wrangler.Name == CameraName) {
                     Log($"Attempted to attach to already handled Spout2 camera: {CameraName}");
@@ -51,7 +51,7 @@ namespace VNyan_FollowCam {
             VNyanInterface.ISpout2Camera? Camera = FindVNyanCamera(CameraName);
 
             if (Camera == null) {
-                objCameras.Add(new SpoutCamera(SettingsFileName, CameraName));
+                objCameras.Add(new SpoutCamera(SettingsFileName, CameraName, Width, Height, FocalLength));
                 Log($"Created Spout2 camera {CameraName}");
                 return objCameras.Count - 1;
             } else {

@@ -14,9 +14,9 @@ namespace VNyan_FollowCam {
         internal abstract void Disable();
         internal bool Enabled = false;
 
-        internal int Width;
-        internal int Height;
-        internal float FocalLength;
+        internal abstract int Width { get; }
+        internal abstract int Height { get; }
+        internal abstract float FocalLength { get; }
         internal bool ShowAvatar = true;
         internal bool ShowCObject = true;
         internal bool ShowWorld = true;
@@ -24,9 +24,9 @@ namespace VNyan_FollowCam {
     }
     
     internal class MainCamera : BasicCamera {
-        new internal int Width => Screen.width;
-        new internal int Height => Screen.height;
-        new internal float FocalLength => Camera.main.fieldOfView;
+        internal override int Width { get { return Screen.width; } }
+        internal override int Height { get { return Screen.height; } }
+        internal override float FocalLength { get { return Camera.main.fieldOfView; } }
         new internal bool ShowAvatar => true;
         new internal bool ShowCObject => true;
         new internal bool ShowWorld => true;
@@ -65,6 +65,9 @@ namespace VNyan_FollowCam {
     }
 
     internal class SpoutCamera : BasicCamera {
+        internal override int Width { get; }
+        internal override int Height { get; }
+        internal override float FocalLength { get; }
         internal GameObject DummyCamera = new GameObject();
         internal VNyanInterface.ISpout2Camera? VNCamera;
 
@@ -91,24 +94,27 @@ namespace VNyan_FollowCam {
         }
 
         internal override void Enable() {
-            Wrangler.Enable();
-            Wrangler.DoUpdate(-1);
-            VNCamera = VNyanInterface.VNyanInterface.VNyanRender.createSpout2Camera(Width, Height, Wrangler.Name, false, FromVector3(Wrangler.CurrentCamera.position), FromQuaternion(Wrangler.CurrentCamera.rotation), FocalLength, ShowAvatar, ShowWorld, ShowCObject, ShowSkyBox);
-            TempPosition = VNCamera.getPosition();
-            TempRotation = VNCamera.getRotation();
-            DummyCamera.transform.position = new Vector3(TempPosition.X, TempPosition.Y, TempPosition.Z);
-            DummyCamera.transform.rotation = new Quaternion(TempRotation.X, TempRotation.Y, TempRotation.Z, TempRotation.W);
-            
-            Enabled = true;
-            if (!FollowCam.HighResTimer.IsRunning) { FollowCam.HighResTimer.Start(); }
+            if (!Enabled) {
+                Wrangler.Enable();
+                Wrangler.DoUpdate(-1);
+                VNCamera = VNyanInterface.VNyanInterface.VNyanRender.createSpout2Camera(Width, Height, Wrangler.Name, false, FromVector3(Wrangler.CurrentCamera.position), FromQuaternion(Wrangler.CurrentCamera.rotation), FocalLength, ShowAvatar, ShowWorld, ShowCObject, ShowSkyBox);
+                TempPosition = VNCamera.getPosition();
+                TempRotation = VNCamera.getRotation();
+                DummyCamera.transform.position = new Vector3(TempPosition.X, TempPosition.Y, TempPosition.Z);
+                DummyCamera.transform.rotation = new Quaternion(TempRotation.X, TempRotation.Y, TempRotation.Z, TempRotation.W);
 
+                Enabled = true;
+                if (!FollowCam.HighResTimer.IsRunning) { FollowCam.HighResTimer.Start(); }
+            }
         }
         internal override void Disable() {
-            Wrangler.Disable();
-            Enabled = false;
-            if (!FollowCam.IsAnyFollowCamActive()) { FollowCam.HighResTimer.Stop(); }
-            VNyanInterface.VNyanInterface.VNyanRender.removeSpout2Camera(VNCamera);
-            VNCamera = null;
+            if (Enabled) {
+                Wrangler.Disable();
+                Enabled = false;
+                if (!FollowCam.IsAnyFollowCamActive()) { FollowCam.HighResTimer.Stop(); }
+                VNyanInterface.VNyanInterface.VNyanRender.removeSpout2Camera(VNCamera);
+                VNCamera = null;
+            }
         }
 
         internal override void DoUpdate(float DeltaTime, double Now) {

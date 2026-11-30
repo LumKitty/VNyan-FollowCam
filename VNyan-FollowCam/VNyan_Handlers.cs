@@ -13,8 +13,9 @@ using static VNyan_FollowCam.Functions;
 namespace VNyan_FollowCam {
 
     public class VNyan_Handlers : IVNyanPluginManifest, IButtonClickedHandler, ITriggerHandler {
+        internal const string strVersion = "1.1b1";
         public string PluginName { get; } = "VNyan FollowCam";
-        public string Version { get; } = "1.0";
+        public string Version { get; } = strVersion;
         public string Title => PluginName + " " + Version;
         public string Author { get; } = "LumKitty";
         public string Website { get; } = "https://lum.uk/";
